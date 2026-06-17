@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Notas Académicas</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2b6cb0;
+            --secondary-color: #319795;
+            --bg-color: #f7fafc;
+            --card-bg: #ffffff;
+            --text-color: #2d3748;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Paneles Laterales Flexibles */
+        .sidebar {
+            width: 280px;
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.hidden {
+            margin-left: -280px;
+        }
+
+        .sidebar-right {
+            width: 350px;
+            background-color: var(--card-bg);
+            border-left: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 10;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar-right.hidden {
+            margin-right: -350px;
+        }
+
+        /* Botones de Toggle */
+        .toggle-btn {
+            position: absolute;
+            top: 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            border-radius: 0 5px 5px 0;
+            z-index: 11;
+            transition: 0.3s;
+        }
+
+        .toggle-left { left: 100%; }
+        .toggle-right { right: 100%; border-radius: 5px 0 0 5px; }
+
+        /* Contenido Principal */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background-color: var(--bg-color);
+        }
+
+        h1, h2, h3 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        .course-list {
+            list-style: none;
+            padding: 20px;
+        }
+
+        .course-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #edf2f7;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .course-item.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* Estructura de Evaluaciones */
+        .evaluacion-container {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: 1px solid var(--border-color);
+        }
+
+        .eval-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .percentage-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="number"] {
+            width: 70px;
+            padding: 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .sub-items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .sub-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .sub-item label {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .inputs-row {
+            display: flex;
+            gap: 5px;
+        }
+
+        .inputs-row input { width: 50%; }
+
+        /* Resultados y Alertas */
+        .result-box {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .final-course-section {
+            background: linear-gradient(135deg, #2b6cb0, #2b4c7e);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .final-course-section h2 { color: white; }
+        .big-note { font-size: 3rem; font-weight: 800; margin: 10px 0; }
+
+        .predictions-section, .motivation-section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .motivation-content {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .motivation-img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid var(--secondary-color);
+        }
+
+        .chart-container {
+            margin-bottom: 30px;
+            position: relative;
+            height: 220px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar" id="sidebar-left">
+        <button class="toggle-btn toggle-left" onclick="toggleSidebar('left')">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div style="padding: 20px; border-bottom: 1px solid var(--border-color)">
+            <h2><i class="fas fa-graduation-cap"></i> Cursos</h2>
+        </div>
+        <ul class="course-list">
+            <li class="course-item active" onclick="changeCourse('negicios', this)">Introducción a los negocios</li>
+            <li class="course-item" onclick="changeCourse('creatividad', this)">Creatividad e Innovación</li>
+            <li class="course-item" onclick="changeCourse('comunicacion', this)">Comunicación efectiva empresarial</li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <h1 id="current-course-title">Introducción a los negocios</h1>
+        <p style="margin-bottom: 20px; color: #718096;">Ingresa las notas (0-20) y los pesos de cada criterio.</p>
+
+        <div id="calculadora-dinamica">
+            <div class="evaluacion-container" id="EC1">
+                <div class="eval-header">
+                    <h3>Evaluación Continua 1</h3>
+                    <div class="percentage-input-group">
+                        <label>Peso EC1 (%):</label>
+                        <input type="number" class="weight-ec" value="30" onchange="calculateAll()">
+                    </div>
+                </div>
+                <div class="sub-items-grid">
+                    <div class="sub-item">
+                        <label>FORO</label>
+                        <div class="inputs-row">
+                            <input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()">
+                            <input type="number" placeholder="%" class="peso" value="10" oninput="calculateAll()">
+                        </div>
+                    </div>
+                    <div class="sub-item">
+                        <label>PARTICIPACIÓN</label>
+                        <div class="inputs-row">
+                            <input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()">
+                            <input type="number" placeholder="%" class="peso" value="20" oninput="calculateAll()">
+                        </div>
+                    </div>
+                    <div class="sub-item">
+                        <label>CUESTIONARIO</label>
+                        <div class="inputs-row">
+                            <input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()">
+                            <input type="number" placeholder="%" class="peso" value="30" oninput="calculateAll()">
+                        </div>
+                    </div>
+                    <div class="sub-item">
+                        <label>EVIDENCIA EVAL.</label>
+                        <div class="inputs-row">
+                            <input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()">
+                            <input type="number" placeholder="%" class="peso" value="40" oninput="calculateAll()">
+                        </div>
+                    </div>
+                </div>
+                <div class="result-box">Nota de la Evaluación Continua 1: <span class="ec-total">0.00</span></div>
+            </div>
+
+            <div class="evaluacion-container" id="EC2">
+                <div class="eval-header">
+                    <h3>Evaluación Continua 2</h3>
+                    <div class="percentage-input-group">
+                        <label>Peso EC2 (%):</label>
+                        <input type="number" class="weight-ec" value="30" onchange="calculateAll()">
+                    </div>
+                </div>
+                <div class="sub-items-grid">
+                    <div class="sub-item"><label>FORO</label><div class="inputs-row"><input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()"><input type="number" placeholder="%" class="peso" value="10" oninput="calculateAll()"></div></div>
+                    <div class="sub-item"><label>PARTICIPACIÓN</label><div class="inputs-row"><input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()"><input type="number" placeholder="%" class="peso" value="20" oninput="calculateAll()"></div></div>
+                    <div class="sub-item"><label>CUESTIONARIO</label><div class="inputs-row"><input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()"><input type="number" placeholder="%" class="peso" value="30" oninput="calculateAll()"></div></div>
+                    <div class="sub-item"><label>EVIDENCIA EVAL.</label><div class="inputs-row"><input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()"><input type="number" placeholder="%" class="peso" value="40" oninput="calculateAll()"></div></div>
+                </div>
+                <div class="result-box">Nota de la Evaluación Continua 2: <span class="ec-total">0.00</span></div>
+            </div>
+
+            <div class="evaluacion-container" id="EC3">
+                <div class="eval-header">
+                    <h3>Evaluación Continua 3</h3>
+                    <div class="percentage-input-group">
+                        <label>Peso EC3 (%):</label>
+                        <input type="number" class="weight-ec" value="40" onchange="calculateAll()">
+                    </div>
+                </div>
+                <div class="sub-items-grid">
+                    <div class="sub-item"><label>FORO</label><div class="inputs-row"><input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()"><input type="number" placeholder="%" class="peso" value="10" oninput="calculateAll()"></div></div>
+                    <div class="sub-item"><label>PARTICIPACIÓN</label><div class="inputs-row"><input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()"><input type="number" placeholder="%" class="peso" value="20" oninput="calculateAll()"></div></div>
+                    <div class="sub-item"><label>CUESTIONARIO</label><div class="inputs-row"><input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()"><input type="number" placeholder="%" class="peso" value="30" oninput="calculateAll()"></div></div>
+                    <div class="sub-item"><label>EVIDENCIA EVAL.</label><div class="inputs-row"><input type="number" placeholder="Nota" class="nota" min="0" max="20" oninput="calculateAll()"><input type="number" placeholder="%" class="peso" value="40" oninput="calculateAll()"></div></div>
+                </div>
+                <div class="result-box">Nota de la Evaluación Continua 3: <span class="ec-total">0.00</span></div>
+            </div>
+        </div>
+
+        <div class="final-course-section">
+            <h2>NOTA FINAL DEL CURSO</h2>
+            <div class="big-note" id="course-final-grade">0.00</div>
+            <p id="weight-alert" style="color: #feb2b2; font-weight: bold; display:none;">¡Alerta! La suma de los porcentajes de las EC debe ser 100%</p>
+        </div>
+
+        <div class="predictions-section">
+            <h3><i class="fas fa-magic"></i> Panel de Predicciones (Mínimo para aprobar: 12.5)</h3>
+            <div id="prediction-output" style="margin-top: 10px; line-height: 1.6;">
+                Calculando estado actual...
+            </div>
+        </div>
+
+        <div class="motivation-section">
+            <h3><i class="fas fa-heart"></i> Mensaje de Retroalimentación</h3>
+            <div class="motivation-content">
+                <img id="motivation-img" src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=200" alt="Motivación" class="motivation-img">
+                <p id="motivation-text" style="font-size: 1.1rem; font-style: italic;">¡Empieza a rellenar tus notas para ver tu progreso!</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-right" id="sidebar-right">
+        <button class="toggle-btn toggle-right" onclick="toggleSidebar('right')">
+            <i class="fas fa-chart-pie"></i>
+        </button>
+        <h2>Visualización</h2>
+        <hr style="margin: 15px 0; border-color: var(--border-color);">
+        
+        <div class="chart-container">
+            <canvas id="barChart"></canvas>
+        </div>
+        <div class="chart-container">
+            <canvas id="pieChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Inicialización de Gráficos vacíos
+        let barChart, pieChart;
+        
+        function initCharts() {
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            barChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['EC1', 'EC2', 'EC3'],
+                    datasets: [{
+                        label: 'Notas Obtenidas',
+                        data: [0, 0, 0],
+                        backgroundColor: ['#4299e1', '#4fd1c5', '#9f7aea'],
+                        borderWidth: 1
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 20 } } }
+            });
+
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            pieChart = new Chart(ctxPie, {
+                type: 'pie',
+                data: {
+                    labels: ['EC1', 'EC2', 'EC3'],
+                    datasets: [{
+                        data: [30, 30, 40],
+                        backgroundColor: ['#4299e1', '#4fd1c5', '#9f7aea']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        // Funciones para Ocultar / Mostrar paneles
+        function toggleSidebar(side) {
+            if (side === 'left') {
+                document.getElementById('sidebar-left').classList.toggle('hidden');
+            } else {
+                document.getElementById('sidebar-right').classList.toggle('hidden');
+            }
+        }
+
+        // Cambio de curso simulado (limpia o mantiene estado independiente si se escala)
+        function changeCourse(courseKey, element) {
+            document.querySelectorAll('.course-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+            document.getElementById('current-course-title').innerText = element.innerText;
+            // Opcional: Se podrían guardar los datos en un JSON por curso. Aquí reseteamos o recalculamos.
+            calculateAll();
+        }
+
+        // Lógica de cálculo principal
+        function calculateAll() {
+            const evals = ['EC1', 'EC2', 'EC3'];
+            let cursoFinal = 0;
+            let pesosEcTotal = 0;
+            let ecGrades = [];
+            let ecWeights = [];
+
+            evals.forEach((id, index) => {
+                const container = document.getElementById(id);
+                const weightEc = parseFloat(container.querySelector('.weight-ec').value) || 0;
+                
+                const notas = container.querySelectorAll('.nota');
+                const pesos = container.querySelectorAll('.peso');
+                
+                let sumaNotasPonderadas = 0;
+                let sumaPesosSub = 0;
+
+                for(let i = 0; i < notas.length; i++) {
+                    let nota = parseFloat(notas[i].value) || 0;
+                    let peso = parseFloat(pesos[i].value) || 0;
+                    
+                    sumaNotasPonderadas += (nota * (peso / 100));
+                    sumaPesosSub += peso;
+                }
+
+                // Ajuste automático si los sub-porcentajes no suman 100
+                let notaFinalEC = sumaNotasPonderadas;
+                if (sumaPesosSub > 0 && sumaPesosSub !== 100) {
+                     notaFinalEC = (sumaNotasPonderadas / sumaPesosSub) * 100;
+                }
+
+                container.querySelector('.ec-total').innerText = notaFinalEC.toFixed(2);
+                
+                ecGrades.push(notaFinalEC);
+                ecWeights.push(weightEc);
+                
+                cursoFinal += notaFinalEC * (weightEc / 100);
+                pesosEcTotal += weightEc;
+            });
+
+            // Mostrar Nota final del curso
+            const finalGradeEl = document.getElementById('course-final-grade');
+            finalGradeEl.innerText = cursoFinal.toFixed(2);
+
+            // Validar pesos de EC
+            const alertEl = document.getElementById('weight-alert');
+            if(pesosEcTotal !== 100) {
+                alertEl.style.display = 'block';
+            } else {
+                alertEl.style.display = 'none';
+            }
+
+            // Actualizar Gráficos
+            if (barChart && pieChart) {
+                barChart.data.datasets[0].data = ecGrades;
+                barChart.update();
+
+                pieChart.data.datasets[0].data = ecWeights;
+                pieChart.update();
+            }
+
+            // Ejecutar Predicciones y Mensajes Alentadores
+            handlePredictions(ecGrades, ecWeights, cursoFinal);
+        }
+
+        function handlePredictions(grades, weights, finalGrade) {
+            const predOutput = document.getElementById('prediction-output');
+            const target = 12.5;
+            let html = "";
+
+            // Análisis por Evaluación Continua
+            grades.forEach((grade, i) => {
+                if (grade >= target) {
+                    html += `<p style="color: green;"><i class="fas fa-check-circle"></i> <strong>EC${i+1}:</strong> ¡Aprobado en esta fase! Tienes ${grade.toFixed(2)} (Mínimo requerido: 12.5)</p>`;
+                } else {
+                    let faltante = target - grade;
+                    html += `<p style="color: #dd6b20;"><i class="fas fa-exclamation-triangle"></i> <strong>EC${i+1}:</strong> Desaprobado provisional con ${grade.toFixed(2)}. Te faltaron <strong>${faltante.toFixed(2)}</strong> puntos para el mínimo.</p>`;
+                }
+            });
+
+            // Predicción Global de Cierre
+            if (finalGrade >= target) {
+                html += `<br><p style="font-weight: bold; color: green;">🎉 Con el promedio actual estás logrando pasar el curso.</p>`;
+            } else {
+                let puntosNecesarios = target - finalGrade;
+                html += `<br><p style="font-weight: bold; color: #e53e3e;">⚠️ Atención: Tu nota ponderada actual está a ${puntosNecesarios.toFixed(2)} puntos de la nota de aprobación (12.5).</p>`;
+            }
+
+            predOutput.innerHTML = html;
+
+            // Gestión de Mensaje Alentador Dinámico e Imágenes Dinámicas (Unsplash open source)
+            const textEl = document.getElementById('motivation-text');
+            const imgEl = document.getElementById('motivation-img');
+
+            if (finalGrade >= 16) {
+                textEl.innerText = "¡Excelente rendimiento! Estás volando alto. Sigue manteniendo ese nivel de disciplina y constancia.";
+                imgEl.src = "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=200"; // Éxito / Equipo
+            } else if (finalGrade >= 12.5) {
+                textEl.innerText = "¡Buen trabajo! Estás en la zona segura, pero no te confíes. Asegura tus evaluaciones finales para cerrar con broche de oro.";
+                imgEl.src = "https://images.unsplash.com/photo-1494883759339-0b143a53476a?w=200"; // Progreso / Enfoque
+            } else if (finalGrade > 8) {
+                textEl.innerText = "¡Estás muy cerca del objetivo! Ajusta los puntos débiles en los cuestionarios y evidencias. Cada décima cuenta y estás a tiempo de remontar.";
+                imgEl.src = "https://images.unsplash.com/photo-1444464666168-49d633b86797?w=200"; // Esfuerzo / Amanecer
+            } else {
+                textEl.innerText = "No te desanimes. La persistencia es la clave del aprendizaje. Revisa las rúbricas, interactúa más en los foros y verás cómo suben esos números.";
+                imgEl.src = "https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=200"; // Inspiración / Planta creciendo
+            }
+        }
+
+        // Inicializar al cargar la página
+        window.onload = () => {
+            initCharts();
+            calculateAll();
+        };
+    </script>
+</body>
+</html>
